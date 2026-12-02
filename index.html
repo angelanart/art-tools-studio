@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Professional interactive tools for visual art composition and painting analysis.">
+<title>Art Tools Studio — Professional Tools for Visual Analysis</title>
+<style>
+:root {
+  --ink: #202a35;
+  --muted: #687584;
+  --paper: #f5f4f0;
+  --white: #ffffff;
+  --accent: #a66b4f;
+  --line: #e5e1da;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+header {
+  max-width: 1180px;
+  margin: auto;
+  padding: 28px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.logo {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.logo span { color: var(--accent); }
+nav a {
+  color: var(--muted);
+  text-decoration: none;
+  margin-left: 26px;
+  font-size: 14px;
+}
+.hero {
+  max-width: 1180px;
+  margin: auto;
+  padding: 90px 30px 75px;
+  text-align: center;
+}
+.eyebrow {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .18em;
+  font-size: 11px;
+  font-weight: 700;
+}
+h1 {
+  max-width: 850px;
+  margin: 22px auto;
+  font-family: Georgia, serif;
+  font-size: clamp(42px, 6vw, 72px);
+  line-height: 1.08;
+  font-weight: 400;
+}
+.hero p {
+  max-width: 650px;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.8;
+}
+.section {
+  max-width: 1180px;
+  margin: auto;
+  padding: 20px 30px 90px;
+}
+.section-heading {
+  text-align: center;
+  margin-bottom: 38px;
+}
+.section-heading h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 38px;
+  margin: 12px 0;
+}
+.section-heading p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.products {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+.product {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.product-visual {
+  min-height: 230px;
+  padding: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e9e6df;
+}
+.product-visual.second { background: #e8e9e5; }
+.visual-frame {
+  width: 100%;
+  max-width: 380px;
+  height: 175px;
+  border: 1px solid rgba(54,65,74,.25);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.grid-lines {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 32.9%, rgba(166,107,79,.65) 33%, transparent 33.3%, transparent 66.3%, rgba(166,107,79,.65) 66.6%, transparent 67%),
+    linear-gradient(0deg, transparent 32.9%, rgba(166,107,79,.65) 33%, transparent 33.3%, transparent 66.3%, rgba(166,107,79,.65) 66.6%, transparent 67%);
+}
+.art-shape {
+  width: 90px;
+  height: 125px;
+  border-radius: 48% 48% 12% 12%;
+  background: linear-gradient(145deg, #b58a6e, #765c50);
+  opacity: .85;
+  transform: rotate(12deg);
+}
+.spotlight {
+  width: 135px;
+  height: 135px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,255,255,.45) 35%, rgba(93,105,97,.12) 72%, transparent 73%);
+  border: 1px solid rgba(80,95,85,.35);
+  position: absolute;
+}
+.arrow {
+  position: absolute;
+  width: 95px;
+  height: 2px;
+  background: var(--accent);
+  transform: rotate(-35deg);
+}
+.product-content { padding: 30px; }
+.product-label {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.product h3 {
+  font-family: Georgia, serif;
+  font-size: 29px;
+  line-height: 1.2;
+  font-weight: 400;
+  margin: 13px 0;
+}
+.product-description {
+  color: var(--muted);
+  line-height: 1.7;
+  min-height: 76px;
+}
+.features {
+  list-style: none;
+  padding: 0;
+  margin: 25px 0;
+  border-top: 1px solid var(--line);
+}
+.features li {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  color: #46515c;
+}
+.features li::before {
+  content: "—";
+  color: var(--accent);
+  margin-right: 10px;
+}
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 25px;
+}
+.price {
+  font-family: Georgia, serif;
+  font-size: 31px;
+}
+.price small {
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  color: var(--muted);
+}
+.status {
+  color: var(--muted);
+  font-size: 12px;
+}
+.license {
+  max-width: 900px;
+  margin: 0 auto 90px;
+  padding: 42px;
+  background: #eae7e0;
+  text-align: center;
+}
+.license h2 {
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: 400;
+  margin: 0 0 15px;
+}
+.license p {
+  color: #59636d;
+  line-height: 1.8;
+  margin: 8px auto;
+  max-width: 700px;
+}
+footer {
+  border-top: 1px solid var(--line);
+  padding: 28px 30px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  header { padding: 22px; }
+  nav { display: none; }
+  .hero { padding: 65px 22px; }
+  .section { padding: 15px 18px 60px; }
+  .products { grid-template-columns: 1fr; }
+  .product-description { min-height: 0; }
+  .license { margin: 0 18px 60px; padding: 30px 22px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ART TOOLS <span>STUDIO</span></div>
+  <nav>
+    <a href="#tools">Tools</a>
+    <a href="#license">License</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="eyebrow">Tools for visual thinking</div>
+    <h1>See the structure.<br>Understand the art.</h1>
+    <p>
+      A collection of interactive tools designed to explore visual
+      composition, examine artistic details and communicate ideas
+      about works of art.
+    </p>
+  </section>
+
+  <section class="section" id="tools">
+    <div class="section-heading">
+      <div class="eyebrow">The collection</div>
+      <h2>Professional Art Analysis Tools</h2>
+      <p>Two focused applications. Different ways to look deeper.</p>
+    </div>
+
+    <div class="products">
+
+      <article class="product">
+        <div class="product-visual">
+          <div class="visual-frame">
+            <div class="art-shape"></div>
+            <div class="grid-lines"></div>
+          </div>
+        </div>
+        <div class="product-content">
+          <div class="product-label">Composition analysis</div>
+          <h3>Composition Grid Studio PRO</h3>
+          <p class="product-description">
+            Explore the structure of an artwork through visual
+            guides, compositional systems and adjustable overlays.
+          </p>
+          <ul class="features">
+            <li>Rule of thirds and golden ratio</li>
+            <li>Fibonacci spiral and dynamic symmetry</li>
+            <li>Diagonals and composition triangle</li>
+            <li>Adjustable guides, zoom and timeline</li>
+            <li>Save projects and export video in Full HD</li>
+          </ul>
+          <div class="price-row">
+            <div class="price">€36 <small>one-time</small></div>
+            <div class="status">Purchase link coming soon</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="product">
+        <div class="product-visual second">
+          <div class="visual-frame">
+            <div class="art-shape" style="transform:rotate(-15deg);background:linear-gradient(145deg,#8c9b8c,#586d65);"></div>
+            <div class="spotlight"></div>
+            <div class="arrow"></div>
+          </div>
+        </div>
+        <div class="product-content">
+          <div class="product-label">Visual storytelling</div>
+          <h3>Art Breakdown Studio PRO</h3>
+          <p class="product-description">
+            Direct attention to meaningful details and create
+            clear visual explanations of paintings and artworks.
+          </p>
+          <ul class="features">
+            <li>Highlight selected areas of an artwork</li>
+            <li>Direct light and spotlight attention</li>
+            <li>Use circles, arrows and visual markers</li>
+            <li>Dim surrounding areas to isolate details</li>
+            <li>Create visual breakdowns for presentations</li>
+          </ul>
+          <div class="price-row">
+            <div class="price">€36 <small>one-time</small></div>
+            <div class="status">Purchase link coming soon</div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="license" id="license">
+    <div class="eyebrow">Usage rights</div>
+    <h2>Make the output your own.</h2>
+    <p>
+      The commercial license allows you to use videos and other
+      materials created with the applications in monetized content,
+      paid courses, lectures, commercial presentations and portfolios.
+    </p>
+    <p>
+      The applications themselves, including their software,
+      source code and original files, may not be redistributed,
+      resold or shared as standalone products.
+    </p>
+  </section>
+</main>
+
+<footer>
+  ART TOOLS STUDIO · Independent tools for visual art analysis
+</footer>
+
+</body>
+</html>
