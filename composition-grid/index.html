@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Composition Grid Studio Pro // 1920×1080 60 FPS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background-color: #09090b; color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    .stage-wrapper {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, #141418 0%, #070709 100%);
+      padding: 16px 16px 16px 392px;
+      transition: padding-left 0.25s ease;
+    }
+    .stage-wrapper.sidebar-collapsed { padding-left: 16px; }
+    @media (max-width: 900px) { .stage-wrapper { padding-left: 16px; } }
+
+    canvas#gridCanvas {
+      max-width: 100%; max-height: 100%; width: auto; height: auto;
+      aspect-ratio: 16 / 9; background-color: #0b0b0d; border-radius: 12px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      display: block; touch-action: none; cursor: default;
+    }
+    canvas#gridCanvas.can-drag { cursor: grab; }
+    canvas#gridCanvas.is-dragging { cursor: grabbing; }
+
+    .top-right-timer {
+      position: fixed; top: 16px; right: 16px; z-index: 50;
+      background: rgba(15, 15, 19, 0.92); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px;
+      padding: 8px 16px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px; font-weight: 700; color: #f4f4f5; pointer-events: none;
+    }
+    .top-right-timer.is-recording {
+      border-color: rgba(239, 68, 68, 0.75);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25), 0 12px 36px rgba(0, 0, 0, 0.75);
+    }
+    .rec-badge { display: none; align-items: center; gap: 6px; color: #f87171; font-size: 12px; }
+    .top-right-timer.is-recording .rec-badge { display: flex; }
+    .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: blinkDot 0.9s infinite; }
+    @keyframes blinkDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .studio-sidebar {
+      position: fixed; top: 16px; left: 16px; bottom: 16px;
+      width: 360px; max-width: calc(100vw - 32px);
+      background: rgba(15, 15, 19, 0.95); backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; gap: 9px;
+      overflow-y: auto; z-index: 40; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .studio-sidebar.hidden { transform: translateX(-115%); opacity: 0; pointer-events: none; }
+    .studio-sidebar::-webkit-scrollbar { width: 5px; }
+    .studio-sidebar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
+
+    .floating-toggle-pill {
+      position: fixed; top: 16px; left: 16px; z-index: 45;
+      background: rgba(20, 20, 26, 0.92); border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f4f4f5; padding: 8px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; cursor: pointer; display: none;
+    }
+    .floating-toggle-pill.visible { display: flex; }
+
+    .sidebar-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .studio-badge { font-size: 13px; font-weight: 800; color: #fde68a; }
+    .pro-tag {
+      font-size: 10px; font-weight: 800; background: rgba(251, 191, 36, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.5); color: #fde68a;
+      padding: 1px 5px; border-radius: 5px; margin-left: 4px;
+    }
+    .section-box {
+      background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.075);
+      border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .section-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .section-title { font-size: 12px; font-weight: 700; color: #e4e4e7; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .row-flex { display: flex; align-items: center; gap: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f4f4f5; padding: 7px 10px; border-radius: 9px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: center; line-height: 1.25;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.25); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+    .btn-active { background: rgba(251, 191, 36, 0.24) !important; border-color: #fbbf24 !important; color: #fef3c7 !important; }
+    .btn-primary { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-color: #fbbf24; color: #09090b; font-weight: 700; }
+    .btn-record { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); border-color: #f87171; color: #ffffff; font-weight: 700; }
+    .btn-record.recording { animation: pulseRec 1.1s infinite; }
+    @keyframes pulseRec { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); } 50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(248, 113, 113, 0.35); color: #fecaca; }
+
+    .slider-row { display: flex; flex-direction: column; gap: 3px; }
+    .slider-label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #a1a1aa; }
+    input[type="range"] { width: 100%; accent-color: #fbbf24; cursor: pointer; height: 5px; }
+    input[type="checkbox"] { accent-color: #fbbf24; width: 14px; height: 14px; cursor: pointer; }
+    input[type="number"] {
+      width: 68px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fef3c7; border-radius: 7px; padding: 3px 6px; font-size: 11.5px; font-weight: 700; text-align: center;
+    }
+    .hint-text { font-size: 10.5px; color: #a1a1aa; line-height: 1.35; }
+    .preset-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+
+    .drop-overlay {
+      position: fixed; inset: 0; background: rgba(9, 9, 11, 0.82); backdrop-filter: blur(8px);
+      z-index: 100; display: none; align-items: center; justify-content: center; pointer-events: none;
+    }
+    .drop-overlay.active { display: flex; }
+    .drop-card {
+      border: 2px dashed #fbbf24; background: rgba(24, 24, 29, 0.95);
+      padding: 28px 40px; border-radius: 18px; font-size: 16px; font-weight: 700; color: #fef3c7;
+    }
+    .toast-banner {
+      position: fixed; bottom: 20px; right: 20px; background: rgba(24, 24, 29, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.45); color: #fef3c7; padding: 10px 16px;
+      border-radius: 12px; font-size: 12.5px; font-weight: 600; z-index: 90;
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast-banner.visible { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="stageWrapper" class="stage-wrapper">
+    <canvas id="gridCanvas" width="1920" height="1080"></canvas>
+  </div>
+
+  <div id="topRightTimer" class="top-right-timer">
+    <span class="rec-badge"><span class="rec-dot"></span>REC</span>
+    <span id="topTimerText">00:00.0 / 00:16.0</span>
+  </div>
+
+  <div id="dropOverlay" class="drop-overlay">
+    <div class="drop-card" data-i18n="dropHere">Перетягніть зображення картини або .json проєкт сюди</div>
+  </div>
+
+  <input type="file" id="imageInput" accept="image/*" style="display:none;">
+  <input type="file" id="projectInput" accept=".json,application/json" style="display:none;">
+  <div id="toastBanner" class="toast-banner"></div>
+
+  <button id="showSidebarPill" class="floating-toggle-pill" type="button" onclick="toggleSidebar()" data-i18n="showControls">
+    Показати панель (H)
+  </button>
+
+  <aside id="studioSidebar" class="studio-sidebar">
+    <div class="sidebar-header">
+      <span class="studio-badge">Composition Grid<span class="pro-tag">PRO</span></span>
+      <div class="row-flex">
+        <button id="btnLangUA" class="btn btn-sm btn-active" type="button" onclick="setLanguage('ua')">UA</button>
+        <button id="btnLangEN" class="btn btn-sm" type="button" onclick="setLanguage('en')">EN</button>
+        <button id="btnHideSidebar" class="btn btn-sm" type="button" onclick="toggleSidebar()" title="H">H</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="grid-2">
+        <button class="btn btn-primary" type="button" onclick="triggerImagePicker()" data-i18n="btnLoadArt">Завантажити картину</button>
+        <button class="btn btn-danger" type="button" onclick="resetAllGrids()" data-i18n="btnResetAll">Скинути сітки</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn" type="button" onclick="saveProjectJson()" data-i18n="btnSaveProject">Зберегти проєкт</button>
+        <button class="btn" type="button" onclick="triggerProjectPicker()" data-i18n="btnLoadProject">Відкрити проєкт</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblFrameFit">Масштаб картини в кадрі</span><span id="valFrameFit">92%</span></div>
+        <input type="range" id="rngFrameFit" min="65" max="100" value="92" oninput="setFrameFitScale(this.value)">
+      </div>
+      <div class="hint-text" data-i18n="uploadHint">Перетягніть файл, вставте Ctrl+V або відкрийте .json</div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title-row">
+        <span class="section-title" data-i18n="secStyle">Стиль креслення</span>
+      </div>
+      <div class="grid-3">
+        <button id="palGold" class="btn btn-sm btn-active" type="button" onclick="setGridPalette('gold')" data-i18n="palGold">Золото</button>
+        <button id="palChalk" class="btn btn-sm" type="button" onclick="setGridPalette('chalk')" data-i18n="palChalk">Білий</button>
+        <button id="palCyan" class="btn btn-sm" type="button" onclick="setGridPalette('cyan')" data-i18n="palCyan">Креслення</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblLineWidth">Товщина ліній</span><span id="valLineWidth">2.4 px</span></div>
+        <input type="range" id="rngLineWidth" min="10" max="50" value="24" oninput="state.lineWidth = Number(this.value)/10; syncUIFromState()">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblDimArt">Затемнення фону під сіткою</span><span id="valDimArt">20%</span></div>
+        <input type="range" id="rngDimArt" min="0" max="70" value="20" oninput="state.artDim = Number(this.value)/100; syncUIFromState()">
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title-row">
+        <label class="section-title">
+          <input type="checkbox" id="chkThirds" checked onchange="state.thirdsEnabled = this.checked; syncUIFromState()">
+          <span data-i18n="secThirds">1. Правило третин (Rule of Thirds)</span>
+        </label>
+      </div>
+      <label class="hint-text" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="chkThirdsNodes" checked onchange="state.thirdsNodes = this.checked">
+        <span data-i18n="lblThirdsNodes">Підсвічувати 4 точки сили (перетини)</span>
+      </label>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title-row">
+        <label class="section-title">
+          <input type="checkbox" id="chkGolden" onchange="state.goldenEnabled = this.checked; syncUIFromState()">
+          <span data-i18n="secGolden">2. Золотий перетин і Спіраль</span>
+        </label>
+        <button class="btn btn-sm" type="button" onclick="resetSpiralTransform()" data-i18n="btnCenterSpiral">По центру</button>
+      </div>
+      <div class="grid-2">
+        <label class="hint-text" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="chkPhiGrid" checked onchange="state.phiGrid = this.checked">
+          <span data-i18n="lblPhiGrid">Сітка Phi (1:1.618)</span>
+        </label>
+        <label class="hint-text" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" id="chkSpiral" checked onchange="state.fibonacciSpiral = this.checked">
+          <span data-i18n="lblSpiral">Спіраль Фібоначчі</span>
+        </label>
+      </div>
+      <div class="grid-4">
+        <button id="orient0" class="btn btn-sm btn-active" type="button" onclick="setSpiralOrient(0)" title="Eye Bottom-Right">↘ BR</button>
+        <button id="orient1" class="btn btn-sm" type="button" onclick="setSpiralOrient(1)" title="Eye Bottom-Left">↙ BL</button>
+        <button id="orient2" class="btn btn-sm" type="button" onclick="setSpiralOrient(2)" title="Eye Top-Right">↗ TR</button>
+        <button id="orient3" class="btn btn-sm" type="button" onclick="setSpiralOrient(3)" title="Eye Top-Left">↖ TL</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblSpiralScale">Масштаб спіралі</span><span id="valSpiralScale">100%</span></div>
+        <input type="range" id="rngSpiralScale" min="35" max="115" value="100" oninput="state.spiralScale = Number(this.value)/100; syncUIFromState()">
+      </div>
+      <div class="hint-text" data-i18n="hintSpiralDrag">Перетягуйте спіраль за кільце-центр («око») прямо на деталь картини.</div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title-row">
+        <label class="section-title">
+          <input type="checkbox" id="chkSymmetry" onchange="state.symmetryEnabled = this.checked; syncUIFromState()">
+          <span data-i18n="secSymmetry">3. Динамічна симетрія (Бароко)</span>
+        </label>
+      </div>
+      <div class="hint-text" data-i18n="hintSymmetry">Головні діагоналі полотна та гармонічні перпендикуляри.</div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title-row">
+        <label class="section-title">
+          <input type="checkbox" id="chkTriangle" onchange="state.triangleEnabled = this.checked; syncUIFromState()">
+          <span data-i18n="secTriangle">4. Композиційний трикутник</span>
+        </label>
+        <button class="btn btn-sm" type="button" onclick="resetTrianglePoints()" data-i18n="btnCenterTri">По центру</button>
+      </div>
+      <div class="hint-text" data-i18n="hintTriangle">Перетягуйте 3 вершини трикутника мишею прямо на картині.</div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title-row">
+        <label class="section-title">
+          <input type="checkbox" id="chkCamera" checked onchange="state.cameraEnabled = this.checked">
+          <span data-i18n="secCamera">5. Рух камери (Zoom)</span>
+        </label>
+        <span id="valCameraZoom" style="font-size:11px;color:#fbbf24;font-weight:700;">105%</span>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblCameraZoom">Плавний наїзд у фіналі</span><span>100% → 125%</span></div>
+        <input type="range" id="rngCameraZoom" min="100" max="125" value="105" oninput="state.cameraZoomEnd = Number(this.value)/100; syncUIFromState()">
+      </div>
+    </div>
+
+    <div class="section-box">
+      <div class="section-title-row">
+        <span class="section-title" data-i18n="secTimeline">Таймлайн і запис 1920×1080</span>
+        <span id="timeReadout" style="font-size:11px;color:#fbbf24;font-weight:700;">00:00.0 / 00:16.0</span>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">
+          <span data-i18n="lblDuration">Тривалість відео (сек)</span>
+          <input type="number" id="numDuration" min="1" max="600" step="0.5" value="16"
+                 oninput="applyDuration(this.value, false)"
+                 onchange="applyDuration(this.value, true)"
+                 onblur="applyDuration(this.value, true)">
+        </div>
+        <input type="range" id="rngDuration" min="1" max="120" value="16" oninput="applyDuration(this.value, true)">
+        <div class="preset-row">
+          <button class="btn btn-sm dur-preset" data-dur="12" type="button" onclick="applyDuration(12, true)">12s</button>
+          <button class="btn btn-sm dur-preset btn-active" data-dur="16" type="button" onclick="applyDuration(16, true)">16s</button>
+          <button class="btn btn-sm dur-preset" data-dur="20" type="button" onclick="applyDuration(20, true)">20s</button>
+          <button class="btn btn-sm dur-preset" data-dur="24" type="button" onclick="applyDuration(24, true)">24s</button>
+          <button class="btn btn-sm dur-preset" data-dur="30" type="button" onclick="applyDuration(30, true)">30s</button>
+        </div>
+      </div>
+
+      <input type="range" id="rngScrub" min="0" max="1000" value="0" oninput="scrubTimeline(this.value)">
+
+      <div class="grid-2">
+        <button id="btnPlayPause" class="btn btn-primary" type="button" onclick="togglePlayPause()" data-i18n="btnPlay">Відтворити</button>
+        <button class="btn" type="button" onclick="resetPlaybackTime()" data-i18n="btnResetTime">На початок</button>
+      </div>
+
+      <button id="btnExportWebm" class="btn btn-record" type="button" onclick="startVideoExport()" data-i18n="btnExport">
+        Записати відео (1920×1080 60 FPS)
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    const WIDTH = 1920;
+    const HEIGHT = 1080;
+    const FPS = 60;
+    const TWO_PI = Math.PI * 2;
+    const PHI = 1.618033988749895;
+    const INV_PHI = 1 / PHI;
+
+    const canvas = document.getElementById('gridCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let lang = 'ua';
+    const I18N = {
+      ua: {
+        canvasDropLine1: 'Перетягніть картину або кадр фільму сюди (JPG, PNG, WebP)',
+        canvasDropLine2: 'або натисніть «Завантажити картину» • Ctrl+V',
+        dropHere: 'Перетягніть зображення або .json проєкт сюди',
+        showControls: 'Показати панель (H)',
+        btnLoadArt: 'Завантажити картину',
+        btnResetAll: 'Скинути сітки',
+        btnSaveProject: 'Зберегти проєкт',
+        btnLoadProject: 'Відкрити проєкт',
+        lblFrameFit: 'Масштаб картини в кадрі',
+        uploadHint: 'Перетягніть файл, вставте Ctrl+V або відкрийте .json',
+        secStyle: 'Стиль креслення',
+        palGold: 'Золото',
+        palChalk: 'Білий',
+        palCyan: 'Креслення',
+        lblLineWidth: 'Товщина ліній',
+        lblDimArt: 'Затемнення фону під сіткою',
+        secThirds: '1. Правило третин (Rule of Thirds)',
+        lblThirdsNodes: 'Підсвічувати 4 точки сили (перетини)',
+        secGolden: '2. Золотий перетин і Спіраль',
+        btnCenterSpiral: 'По центру',
+        lblPhiGrid: 'Сітка Phi (1:1.618)',
+        lblSpiral: 'Спіраль Фібоначчі',
+        lblSpiralScale: 'Масштаб спіралі',
+        hintSpiralDrag: 'Перетягуйте спіраль за кільце-центр («око») прямо на деталь картини.',
+        secSymmetry: '3. Динамічна симетрія (Бароко)',
+        hintSymmetry: 'Головні діагоналі полотна та гармонічні перпендикуляри.',
+        secTriangle: '4. Композиційний трикутник',
+        btnCenterTri: 'По центру',
+        hintTriangle: 'Перетягуйте 3 вершини трикутника мишею прямо на картині.',
+        secCamera: '5. Рух камери (Zoom)',
+        lblCameraZoom: 'Плавний наїзд у фіналі',
+        secTimeline: 'Таймлайн і запис 1920×1080',
+        lblDuration: 'Тривалість відео (сек)',
+        btnPlay: 'Відтворити',
+        btnPause: 'Пауза',
+        btnResetTime: 'На початок',
+        btnExport: 'Записати відео (1920×1080 60 FPS)',
+        btnRecording: 'Запис відео...',
+        toastArtLoaded: 'Зображення завантажено! Сітки адаптовано під пропорції кадру.',
+        toastResetGrids: 'Налаштування композиційних сіток скинуто.',
+        toastProjectSaved: 'Файл проєкту (.json) збережено!',
+        toastProjectLoaded: 'Проєкт успішно відновлено!',
+        toastExportDone: 'Відео 1920×1080 60 FPS збережено!',
+        toastLoadErr: 'Не вдалося прочитати файл зображення.'
+      },
+      en: {
+        canvasDropLine1: 'Drag & drop painting or film still here (JPG, PNG, WebP)',
+        canvasDropLine2: 'or click «Upload Painting» • Ctrl+V',
+        dropHere: 'Drop painting image or .json project file here',
+        showControls: 'Show Controls (H)',
+        btnLoadArt: 'Upload Painting',
+        btnResetAll: 'Reset Grids',
+        btnSaveProject: 'Save Project',
+        btnLoadProject: 'Open Project',
+        lblFrameFit: 'Painting Frame Scale',
+        uploadHint: 'Drag-and-drop image, Ctrl+V paste, or open .json project',
+        secStyle: 'Drafting Line Style',
+        palGold: 'Architect Gold',
+        palChalk: 'Chalk White',
+        palCyan: 'Blueprint',
+        lblLineWidth: 'Line Thickness',
+        lblDimArt: 'Background Dim Under Grid',
+        secThirds: '1. Rule of Thirds',
+        lblThirdsNodes: 'Highlight 4 Power Points (Intersections)',
+        secGolden: '2. Golden Ratio & Spiral',
+        btnCenterSpiral: 'Center',
+        lblPhiGrid: 'Phi Grid (1:1.618)',
+        lblSpiral: 'Fibonacci Spiral',
+        lblSpiralScale: 'Spiral Scale',
+        hintSpiralDrag: 'Drag the spiral focal eye directly onto any detail of the painting.',
+        secSymmetry: '3. Dynamic Symmetry (Baroque)',
+        hintSymmetry: 'Main corner-to-corner diagonals and reciprocal perpendiculars.',
+        secTriangle: '4. Sacred Composition Triangle',
+        btnCenterTri: 'Center',
+        hintTriangle: 'Drag the 3 triangle vertices directly on the canvas.',
+        secCamera: '5. Camera Motion (Zoom)',
+        lblCameraZoom: 'Smooth End Zoom',
+        secTimeline: 'Timeline & 1920×1080 Export',
+        lblDuration: 'Video Duration (sec)',
+        btnPlay: 'Play',
+        btnPause: 'Pause',
+        btnResetTime: 'Reset',
+        btnExport: 'Export Video (1920×1080 60 FPS)',
+        btnRecording: 'Recording...',
+        toastArtLoaded: 'Image loaded! Grids adapted to artwork aspect ratio.',
+        toastResetGrids: 'Composition grids reset to defaults.',
+        toastProjectSaved: 'Project file (.json) saved!',
+        toastProjectLoaded: 'Project loaded successfully!',
+        toastExportDone: '1920×1080 60 FPS video exported!',
+        toastLoadErr: 'Could not load image file.'
+      }
+    };
+
+    const GRID_PALETTES = {
+      gold: {
+        main: 'rgba(251, 191, 36, 0.94)',
+        sub: 'rgba(253, 230, 138, 0.42)',
+        glow: 'rgba(245, 158, 11, 0.65)',
+        node: '#fef08a'
+      },
+      chalk: {
+        main: 'rgba(255, 255, 255, 0.94)',
+        sub: 'rgba(255, 255, 255, 0.40)',
+        glow: 'rgba(255, 255, 255, 0.5)',
+        node: '#ffffff'
+      },
+      cyan: {
+        main: 'rgba(56, 189, 248, 0.94)',
+        sub: 'rgba(125, 211, 252, 0.42)',
+        glow: 'rgba(14, 165, 233, 0.65)',
+        node: '#bae6fd'
+      }
+    };
+
+    let artworkSource = null;
+    let isDefaultPlaceholder = true;
+    let artRect = { x: 380, y: 43, w: 1160, h: 994 };
+
+    let draggingVertexIdx = -1;
+    let isDraggingSpiral = false;
+    let spiralDragOffset = { x: 0, y: 0 };
+
+    let currentTimeSec = 0;
+    let isPlaying = false;
+    let isRecording = false;
+    let lastRafMs = 0;
+
+    const state = {
+      durationSec: 16,
+      frameFitScale: 0.92,
+      palette: 'gold',
+      lineWidth: 2.4,
+      artDim: 0.20,
+      thirdsEnabled: true,
+      thirdsNodes: true,
+      goldenEnabled: false,
+      phiGrid: true,
+      fibonacciSpiral: true,
+      spiralOrient: 0,
+      spiralScale: 1.0,
+      spiralOffsetX: 0,
+      spiralOffsetY: 0,
+      symmetryEnabled: false,
+      triangleEnabled: false,
+      trianglePts: [
+        { nx: 0.50, ny: 0.16 },
+        { nx: 0.24, ny: 0.86 },
+        { nx: 0.76, ny: 0.86 }
+      ],
+      cameraEnabled: true,
+      cameraZoomEnd: 1.05
+    };
+
+    function getLockedDuration() {
+      const val = Number(state.durationSec);
+      return Number.isFinite(val) && val > 0 ? val : 16;
+    }
+
+    function applyDuration(rawVal, normalizeInputField) {
+      if (isRecording) return;
+      const cleaned = String(rawVal ?? '').replace(',', '.').trim();
+      if (cleaned === '') return;
+      const num = Number(cleaned);
+      if (!Number.isFinite(num) || num <= 0) return;
+
+      const bounded = Math.max(1, Math.min(600, Math.round(num * 10) / 10));
+      state.durationSec = bounded;
+      if (currentTimeSec > bounded) currentTimeSec = bounded;
+
+      const numEl = document.getElementById('numDuration');
+      if (normalizeInputField && numEl) numEl.value = String(bounded);
+      const rngEl = document.getElementById('rngDuration');
+      if (rngEl) rngEl.value = String(Math.max(1, Math.min(120, Math.round(bounded))));
+      document.querySelectorAll('.dur-preset').forEach(btn => {
+        btn.classList.toggle('btn-active', Number(btn.getAttribute('data-dur')) === bounded);
+      });
+      updateTimeReadout();
+    }
+
+    let toastTimer = null;
+    function showToast(msg, duration = 2600) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), duration);
+    }
+
+    function triggerImagePicker() {
+      const inp = document.getElementById('imageInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    function triggerProjectPicker() {
+      const inp = document.getElementById('projectInput');
+      inp.value = '';
+      inp.click();
+    }
+
+    document.getElementById('imageInput').addEventListener('change', function (e) {
+      const f = e.target && e.target.files && e.target.files[0];
+      if (f) loadArtworkFile(f);
+    });
+
+    document.getElementById('projectInput').addEventListener('change', function (e) {
+      const f = e.target && e.target.files && e.target.files[0];
+      if (f) loadProjectFile(f);
+    });
+
+    function setGridPalette(key) {
+      if (!GRID_PALETTES[key]) return;
+      state.palette = key;
+      syncUIFromState();
+    }
+
+    function setSpiralOrient(idx) {
+      state.spiralOrient = idx;
+      state.goldenEnabled = true;
+      state.fibonacciSpiral = true;
+      syncUIFromState();
+    }
+
+    function resetSpiralTransform() {
+      state.spiralScale = 1.0;
+      state.spiralOffsetX = 0;
+      state.spiralOffsetY = 0;
+      state.goldenEnabled = true;
+      state.fibonacciSpiral = true;
+      syncUIFromState();
+    }
+
+    function resetTrianglePoints() {
+      state.trianglePts = [
+        { nx: 0.50, ny: 0.16 },
+        { nx: 0.24, ny: 0.86 },
+        { nx: 0.76, ny: 0.86 }
+      ];
+      state.triangleEnabled = true;
+      syncUIFromState();
+    }
+
+    function resetAllGrids() {
+      state.thirdsEnabled = true;
+      state.thirdsNodes = true;
+      state.goldenEnabled = false;
+      state.phiGrid = true;
+      state.fibonacciSpiral = true;
+      state.spiralOrient = 0;
+      state.spiralScale = 1.0;
+      state.spiralOffsetX = 0;
+      state.spiralOffsetY = 0;
+      state.symmetryEnabled = false;
+      state.triangleEnabled = false;
+      state.trianglePts = [
+        { nx: 0.50, ny: 0.16 },
+        { nx: 0.24, ny: 0.86 },
+        { nx: 0.76, ny: 0.86 }
+      ];
+      currentTimeSec = 0;
+      isPlaying = false;
+      document.getElementById('btnPlayPause').textContent = I18N[lang].btnPlay;
+      syncUIFromState();
+      updateTimeReadout();
+      showToast(I18N[lang].toastResetGrids);
+    }
+
+    function setFrameFitScale(percentVal) {
+      state.frameFitScale = Math.max(0.65, Math.min(1.0, Number(percentVal) / 100));
+      syncUIFromState();
+      if (artworkSource) {
+        const imgW = artworkSource.naturalWidth || artworkSource.width;
+        const imgH = artworkSource.naturalHeight || artworkSource.height;
+        computeArtRect(imgW, imgH);
+      }
+    }
+
+    function setLanguage(newLang) {
+      lang = newLang;
+      document.documentElement.lang = lang;
+      document.getElementById('btnLangUA').classList.toggle('btn-active', lang === 'ua');
+      document.getElementById('btnLangEN').classList.toggle('btn-active', lang === 'en');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+      document.getElementById('btnPlayPause').textContent = isPlaying ? I18N[lang].btnPause : I18N[lang].btnPlay;
+      document.getElementById('btnExportWebm').textContent = isRecording ? I18N[lang].btnRecording : I18N[lang].btnExport;
+      if (isDefaultPlaceholder) createDefaultGalleryStudy();
+    }
+
+    function toggleSidebar() {
+      const hidden = document.getElementById('studioSidebar').classList.toggle('hidden');
+      document.getElementById('showSidebarPill').classList.toggle('visible', hidden);
+      document.getElementById('stageWrapper').classList.toggle('sidebar-collapsed', hidden);
+    }
+
+    function formatTimerMMSS(sec) {
+      const clamped = Math.max(0, sec);
+      const mins = Math.floor(clamped / 60);
+      const rem = clamped - mins * 60;
+      return `${String(mins).padStart(2, '0')}:${rem.toFixed(1).padStart(4, '0')}`;
+    }
+
+    function updateTimeReadout() {
+      const dur = getLockedDuration();
+      const formatted = `${formatTimerMMSS(currentTimeSec)} / ${formatTimerMMSS(dur)}`;
+      document.getElementById('topTimerText').textContent = formatted;
+      document.getElementById('timeReadout').textContent = formatted;
+      document.getElementById('rngScrub').value = Math.round((currentTimeSec / Math.max(0.1, dur)) * 1000);
+    }
+
+    function scrubTimeline(val) {
+      if (isRecording) return;
+      isPlaying = false;
+      document.getElementById('btnPlayPause').textContent = I18N[lang].btnPlay;
+      currentTimeSec = (Number(val) / 1000) * getLockedDuration();
+      updateTimeReadout();
+    }
+
+    function togglePlayPause() {
+      if (isRecording) return;
+      const dur = getLockedDuration();
+      if (currentTimeSec >= dur - 0.02) currentTimeSec = 0;
+      isPlaying = !isPlaying;
+      lastRafMs = performance.now();
+      document.getElementById('btnPlayPause').textContent = isPlaying ? I18N[lang].btnPause : I18N[lang].btnPlay;
+    }
+
+    function resetPlaybackTime() {
+      if (isRecording) return;
+      isPlaying = false;
+      currentTimeSec = 0;
+      document.getElementById('btnPlayPause').textContent = I18N[lang].btnPlay;
+      updateTimeReadout();
+    }
+
+    function syncUIFromState() {
+      const dur = getLockedDuration();
+      document.getElementById('rngFrameFit').value = Math.round(state.frameFitScale * 100);
+      document.getElementById('valFrameFit').textContent = `${Math.round(state.frameFitScale * 100)}%`;
+
+      document.getElementById('palGold').classList.toggle('btn-active', state.palette === 'gold');
+      document.getElementById('palChalk').classList.toggle('btn-active', state.palette === 'chalk');
+      document.getElementById('palCyan').classList.toggle('btn-active', state.palette === 'cyan');
+
+      document.getElementById('rngLineWidth').value = Math.round(state.lineWidth * 10);
+      document.getElementById('valLineWidth').textContent = `${state.lineWidth.toFixed(1)} px`;
+      document.getElementById('rngDimArt').value = Math.round(state.artDim * 100);
+      document.getElementById('valDimArt').textContent = `${Math.round(state.artDim * 100)}%`;
+
+      document.getElementById('chkThirds').checked = state.thirdsEnabled;
+      document.getElementById('chkThirdsNodes').checked = state.thirdsNodes;
+      document.getElementById('chkGolden').checked = state.goldenEnabled;
+      document.getElementById('chkPhiGrid').checked = state.phiGrid;
+      document.getElementById('chkSpiral').checked = state.fibonacciSpiral;
+
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`orient${i}`).classList.toggle('btn-active', state.spiralOrient === i);
+      }
+      document.getElementById('rngSpiralScale').value = Math.round((state.spiralScale || 1) * 100);
+      document.getElementById('valSpiralScale').textContent = `${Math.round((state.spiralScale || 1) * 100)}%`;
+
+      document.getElementById('chkSymmetry').checked = state.symmetryEnabled;
+      document.getElementById('chkTriangle').checked = state.triangleEnabled;
+
+      document.getElementById('chkCamera').checked = state.cameraEnabled;
+      document.getElementById('rngCameraZoom').value = Math.round(state.cameraZoomEnd * 100);
+      document.getElementById('valCameraZoom').textContent = `${Math.round(state.cameraZoomEnd * 100)}%`;
+
+      const numEl = document.getElementById('numDuration');
+      if (numEl && document.activeElement !== numEl) numEl.value = String(dur);
+      document.getElementById('rngDuration').value = String(Math.max(1, Math.min(120, Math.round(dur))));
+      document.querySelectorAll('.dur-preset').forEach(btn => {
+        btn.classList.toggle('btn-active', Number(btn.getAttribute('data-dur')) === dur);
+      });
+    }
+
+    function computeArtRect(imgW, imgH) {
+      const fit = state.frameFitScale || 0.92;
+      const availW = WIDTH * fit;
+      const availH = HEIGHT * fit;
+      const scale = Math.min(availW / imgW, availH / imgH);
+      const w = Math.round(imgW * scale);
+      const h = Math.round(imgH * scale);
+      artRect = { x: Math.round((WIDTH - w) / 2), y: Math.round((HEIGHT - h) / 2), w, h };
+    }
+
+    function createDefaultGalleryStudy() {
+      isDefaultPlaceholder = true;
+      const off = document.createElement('canvas');
+      off.width = 1160; off.height = 960;
+      const octx = off.getContext('2d');
+
+      const bg = octx.createLinearGradient(0, 0, 1160, 960);
+      bg.addColorStop(0, '#231c18'); bg.addColorStop(0.5, '#171310'); bg.addColorStop(1, '#0f0c0a');
+      octx.fillStyle = bg; octx.fillRect(0, 0, 1160, 960);
+
+      octx.strokeStyle = 'rgba(253, 230, 138, 0.16)'; octx.lineWidth = 2;
+      octx.strokeRect(24, 24, 1112, 912);
+
+      octx.fillStyle = 'rgba(244, 232, 210, 0.85)';
+      octx.font = '600 25px sans-serif'; octx.textAlign = 'center';
+      octx.fillText(I18N[lang].canvasDropLine1, 580, 462);
+      octx.fillStyle = 'rgba(212, 198, 176, 0.58)';
+      octx.font = '400 19px sans-serif';
+      octx.fillText(I18N[lang].canvasDropLine2, 580, 502);
+
+      artworkSource = off;
+      computeArtRect(off.width, off.height);
+    }
+
+    function smoothStep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(0.0001, edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function loadArtworkFromUrl(srcUrl, silent, revokeAfterLoad) {
+      const img = new Image();
+      img.onload = function () {
+        isDefaultPlaceholder = false;
+        artworkSource = img;
+        const w = img.naturalWidth || img.width || 1200;
+        const h = img.naturalHeight || img.height || 900;
+        computeArtRect(w, h);
+        syncUIFromState();
+        updateTimeReadout();
+        renderFrame(0, true);
+        if (revokeAfterLoad) {
+          setTimeout(() => { try { URL.revokeObjectURL(srcUrl); } catch (e) {} }, 1500);
+        }
+        if (!silent) showToast(I18N[lang].toastArtLoaded, 3000);
+      };
+      img.onerror = function () {
+        if (revokeAfterLoad) { try { URL.revokeObjectURL(srcUrl); } catch (e) {} }
+        showToast(I18N[lang].toastLoadErr, 3000);
+      };
+      img.src = srcUrl;
+    }
+
+    function loadArtworkFile(file) {
+      if (!file) return;
+      loadArtworkFromUrl(URL.createObjectURL(file), false, true);
+    }
+
+    function exportArtworkDataUrl() {
+      if (isDefaultPlaceholder || !artworkSource) return null;
+      try {
+        const w = artworkSource.naturalWidth || artworkSource.width;
+        const h = artworkSource.naturalHeight || artworkSource.height;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(artworkSource, 0, 0, w, h);
+        return c.toDataURL('image/jpeg', 0.92);
+      } catch (e) { return null; }
+    }
+
+    function saveProjectJson() {
+      const fixedDur = getLockedDuration();
+      state.durationSec = fixedDur;
+      const payload = {
+        app: 'CompositionGridStudioPro',
+        version: 2,
+        artworkDataUrl: exportArtworkDataUrl(),
+        state: Object.assign({}, state, { durationSec: fixedDur })
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CompositionGrid_Project_${fixedDur}s_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      showToast(I18N[lang].toastProjectSaved, 2800);
+    }
+
+    function loadProjectFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !parsed.state) return;
+          const loadedDurRaw = Number(parsed.state.durationSec);
+          const restoredDur = Number.isFinite(loadedDurRaw) && loadedDurRaw > 0
+            ? Math.max(1, Math.min(600, Math.round(loadedDurRaw * 10) / 10))
+            : 16;
+
+          Object.assign(state, parsed.state);
+          state.durationSec = restoredDur;
+          currentTimeSec = 0; isPlaying = false;
+          document.getElementById('btnPlayPause').textContent = I18N[lang].btnPlay;
+          if (parsed.artworkDataUrl) loadArtworkFromUrl(parsed.artworkDataUrl, true, false);
+          else createDefaultGalleryStudy();
+          syncUIFromState();
+          updateTimeReadout();
+          showToast(I18N[lang].toastProjectLoaded, 3000);
+        } catch (err) {}
+      };
+      reader.readAsText(file);
+    }
+
+    function drawAnimatedLine(x1, y1, x2, y2, progress) {
+      if (progress <= 0.001) return;
+      const cx = x1 + (x2 - x1) * progress;
+      const cy = y1 + (y2 - y1) * progress;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+    }
+
+    function applyStrokeStyle(pal, alpha, isSub) {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = isSub ? pal.sub : pal.main;
+      ctx.lineWidth = isSub ? Math.max(1, state.lineWidth * 0.65) : state.lineWidth;
+      ctx.shadowColor = pal.glow;
+      ctx.shadowBlur = isSub ? 4 : 10;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+
+    function drawRuleOfThirds(drawProg, alpha) {
+      if (alpha <= 0.005 || drawProg <= 0.005) return;
+      const pal = GRID_PALETTES[state.palette];
+      const { x, y, w, h } = artRect;
+      ctx.save();
+      applyStrokeStyle(pal, alpha, false);
+
+      const x1 = x + w / 3, x2 = x + (2 * w) / 3;
+      const y1 = y + h / 3, y2 = y + (2 * h) / 3;
+
+      drawAnimatedLine(x1, y, x1, y + h, smoothStep(0, 0.55, drawProg));
+      drawAnimatedLine(x2, y, x2, y + h, smoothStep(0.15, 0.7, drawProg));
+      drawAnimatedLine(x, y1, x + w, y1, smoothStep(0.3, 0.85, drawProg));
+      drawAnimatedLine(x, y2, x + w, y2, smoothStep(0.45, 1.0, drawProg));
+
+      if (state.thirdsNodes && drawProg > 0.65) {
+        const nodeProg = smoothStep(0.65, 1.0, drawProg);
+        const nodes = [
+          [x1, y1], [x2, y1],
+          [x1, y2], [x2, y2]
+        ];
+        nodes.forEach(([nx, ny]) => {
+          ctx.beginPath();
+          ctx.arc(nx, ny, 7.5 * nodeProg, 0, TWO_PI);
+          ctx.strokeStyle = pal.main;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(nx, ny, 3.2 * nodeProg, 0, TWO_PI);
+          ctx.fillStyle = pal.node;
+          ctx.fill();
+        });
+      }
+      ctx.restore();
+    }
+
+    // Exact Euclidean Golden Spiral built on TRUE SQUARES inside a canonical PHI : 1 rectangle
+    // Zero elliptical squashing — every arc is a mathematically pure quarter-circle!
+    function buildCanonicalGoldenSpiral() {
+      const W0 = PHI;
+      const H0 = 1.0;
+      let rx = 0, ry = 0, rw = W0, rh = H0;
+      const arcs = [];
+      const dividers = [];
+      const steps = 10;
+
+      for (let step = 0; step < steps; step++) {
+        const dir = step % 4;
+        let sq, cx, cy, a0, a1;
+        if (dir === 0) {
+          // Left square of side rh (since rw / rh === PHI, rw - rh === rh / PHI)
+          sq = rh;
+          cx = rx + sq;
+          cy = ry + sq;
+          a0 = Math.PI;
+          a1 = Math.PI * 1.5;
+          dividers.push([rx + sq, ry, rx + sq, ry + rh]);
+          rx += sq;
+          rw -= sq;
+        } else if (dir === 1) {
+          // Top square of side rw
+          sq = rw;
+          cx = rx;
+          cy = ry + sq;
+          a0 = Math.PI * 1.5;
+          a1 = TWO_PI;
+          dividers.push([rx, ry + sq, rx + rw, ry + sq]);
+          ry += sq;
+          rh -= sq;
+        } else if (dir === 2) {
+          // Right square of side rh
+          sq = rh;
+          cx = rx + rw - sq;
+          cy = ry;
+          a0 = 0;
+          a1 = Math.PI * 0.5;
+          dividers.push([rx + rw - sq, ry, rx + rw - sq, ry + rh]);
+          rw -= sq;
+        } else {
+          // Bottom square of side rw
+          sq = rw;
+          cx = rx + rw;
+          cy = ry + rh - sq;
+          a0 = Math.PI * 0.5;
+          a1 = Math.PI;
+          dividers.push([rx, ry + rh - sq, rx + rw, ry + rh - sq]);
+          rh -= sq;
+        }
+        arcs.push({ cx, cy, r: sq, a0, a1 });
+      }
+      // Exact convergence eye of the canonical Fibonacci spiral
+      const eyeX = rx + rw * 0.5;
+      const eyeY = ry + rh * 0.5;
+      return { W0, H0, arcs, dividers, eyeX, eyeY };
+    }
+
+    const CANONICAL_SPIRAL = buildCanonicalGoldenSpiral();
+
+    function getSpiralPlacement() {
+      const { x, y, w, h } = artRect;
+      const sc = state.spiralScale || 1.0;
+      // Uniform aspect-preserving scale so circles stay pure circles (no horizontal squashing)
+      const baseScale = Math.min(w / CANONICAL_SPIRAL.W0, h / CANONICAL_SPIRAL.H0) * sc;
+      const boxW = CANONICAL_SPIRAL.W0 * baseScale;
+      const boxH = CANONICAL_SPIRAL.H0 * baseScale;
+
+      const centerX = x + w * 0.5 + (state.spiralOffsetX || 0) * w;
+      const centerY = y + h * 0.5 + (state.spiralOffsetY || 0) * h;
+
+      const flipX = (state.spiralOrient === 1 || state.spiralOrient === 3) ? -1 : 1;
+      const flipY = (state.spiralOrient === 2 || state.spiralOrient === 3) ? -1 : 1;
+
+      const eyeLocalX = (CANONICAL_SPIRAL.eyeX - CANONICAL_SPIRAL.W0 * 0.5) * baseScale * flipX;
+      const eyeLocalY = (CANONICAL_SPIRAL.eyeY - CANONICAL_SPIRAL.H0 * 0.5) * baseScale * flipY;
+
+      return {
+        baseScale,
+        boxW,
+        boxH,
+        centerX,
+        centerY,
+        flipX,
+        flipY,
+        eyeCanvasX: centerX + eyeLocalX,
+        eyeCanvasY: centerY + eyeLocalY
+      };
+    }
+
+    function drawGoldenRatioAndSpiral(drawProg, alpha, showHandle) {
+      if (alpha <= 0.005 || drawProg <= 0.005) return;
+      const pal = GRID_PALETTES[state.palette];
+      const { x, y, w, h } = artRect;
+      ctx.save();
+
+      if (state.phiGrid) {
+        applyStrokeStyle(pal, alpha, true);
+        const gx1 = x + w * (1 - INV_PHI);
+        const gx2 = x + w * INV_PHI;
+        const gy1 = y + h * (1 - INV_PHI);
+        const gy2 = y + h * INV_PHI;
+        const pGrid = smoothStep(0, 0.55, drawProg);
+        drawAnimatedLine(gx1, y, gx1, y + h, pGrid);
+        drawAnimatedLine(gx2, y, gx2, y + h, pGrid);
+        drawAnimatedLine(x, gy1, x + w, gy1, pGrid);
+        drawAnimatedLine(x, gy2, x + w, gy2, pGrid);
+      }
+
+      if (state.fibonacciSpiral) {
+        const spiralProg = smoothStep(state.phiGrid ? 0.18 : 0.0, 1.0, drawProg);
+        if (spiralProg > 0.005) {
+          const pl = getSpiralPlacement();
+
+          ctx.save();
+          // Clip cleanly inside the painting rectangle
+          ctx.beginPath();
+          ctx.rect(x - 1, y - 1, w + 2, h + 2);
+          ctx.clip();
+
+          ctx.translate(pl.centerX, pl.centerY);
+          ctx.scale(pl.flipX * pl.baseScale, pl.flipY * pl.baseScale);
+          ctx.translate(-CANONICAL_SPIRAL.W0 * 0.5, -CANONICAL_SPIRAL.H0 * 0.5);
+
+          // Subtle golden bounding frame of the spiral
+          ctx.globalAlpha = alpha * 0.35;
+          ctx.strokeStyle = pal.sub;
+          ctx.lineWidth = Math.max(1, state.lineWidth * 0.5) / pl.baseScale;
+          ctx.strokeRect(0, 0, CANONICAL_SPIRAL.W0, CANONICAL_SPIRAL.H0);
+
+          const totalSteps = CANONICAL_SPIRAL.arcs.length;
+          const activeFloat = spiralProg * totalSteps;
+
+          // Square subdivision lines
+          ctx.globalAlpha = alpha * 0.48;
+          ctx.strokeStyle = pal.sub;
+          ctx.lineWidth = Math.max(1, state.lineWidth * 0.6) / pl.baseScale;
+          for (let s = 0; s < totalSteps; s++) {
+            const segProg = Math.max(0, Math.min(1, activeFloat - s));
+            if (segProg <= 0) break;
+            const d = CANONICAL_SPIRAL.dividers[s];
+            const dx = d[0] + (d[2] - d[0]) * segProg;
+            const dy = d[1] + (d[3] - d[1]) * segProg;
+            ctx.beginPath();
+            ctx.moveTo(d[0], d[1]);
+            ctx.lineTo(dx, dy);
+            ctx.stroke();
+          }
+
+          // Pure circular-arc Fibonacci spiral
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = pal.main;
+          ctx.lineWidth = (state.lineWidth * 1.25) / pl.baseScale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let s = 0; s < totalSteps; s++) {
+            const segProg = Math.max(0, Math.min(1, activeFloat - s));
+            if (segProg <= 0) break;
+            const a = CANONICAL_SPIRAL.arcs[s];
+            const endAngle = a.a0 + (a.a1 - a.a0) * segProg;
+            ctx.arc(a.cx, a.cy, a.r, a.a0, endAngle, false);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Focal eye marker (and draggable handle when idle)
+          if (spiralProg > 0.72 || showHandle) {
+            const eyeAlpha = showHandle ? 1.0 : smoothStep(0.72, 1.0, spiralProg);
+            ctx.save();
+            ctx.globalAlpha = alpha * eyeAlpha;
+            ctx.beginPath();
+            ctx.arc(pl.eyeCanvasX, pl.eyeCanvasY, showHandle ? 9 : 6.5, 0, TWO_PI);
+            ctx.strokeStyle = pal.main;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(pl.eyeCanvasX, pl.eyeCanvasY, showHandle ? 4 : 2.8, 0, TWO_PI);
+            ctx.fillStyle = pal.node;
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawDynamicSymmetry(drawProg, alpha) {
+      if (alpha <= 0.005 || drawProg <= 0.005) return;
+      const pal = GRID_PALETTES[state.palette];
+      const { x, y, w, h } = artRect;
+      ctx.save();
+
+      applyStrokeStyle(pal, alpha, false);
+      const pMain = smoothStep(0, 0.6, drawProg);
+      drawAnimatedLine(x, y, x + w, y + h, pMain);
+      drawAnimatedLine(x + w, y, x, y + h, pMain);
+
+      const pRecip = smoothStep(0.35, 1.0, drawProg);
+      if (pRecip > 0.005) {
+        applyStrokeStyle(pal, alpha * 0.85, true);
+        const ratio = (h * h) / Math.max(1, w);
+        const clampedX = Math.min(w, ratio);
+        drawAnimatedLine(x, y + h, x + clampedX, y, pRecip);
+        drawAnimatedLine(x + w, y + h, x + w - clampedX, y, pRecip);
+        drawAnimatedLine(x, y, x + clampedX, y + h, pRecip);
+        drawAnimatedLine(x + w, y, x + w - clampedX, y + h, pRecip);
+      }
+      ctx.restore();
+    }
+
+    function getTriangleCanvasPoints() {
+      return state.trianglePts.map(pt => ({
+        x: artRect.x + pt.nx * artRect.w,
+        y: artRect.y + pt.ny * artRect.h
+      }));
+    }
+
+    function drawSacredTriangle(drawProg, alpha, showHandles) {
+      if (alpha <= 0.005 || drawProg <= 0.005) return;
+      const pal = GRID_PALETTES[state.palette];
+      const pts = getTriangleCanvasPoints();
+      ctx.save();
+      applyStrokeStyle(pal, alpha, false);
+      ctx.lineWidth = state.lineWidth * 1.25;
+
+      const s1 = smoothStep(0.0, 0.38, drawProg);
+      const s2 = smoothStep(0.32, 0.70, drawProg);
+      const s3 = smoothStep(0.64, 1.0, drawProg);
+
+      drawAnimatedLine(pts[0].x, pts[0].y, pts[1].x, pts[1].y, s1);
+      drawAnimatedLine(pts[1].x, pts[1].y, pts[2].x, pts[2].y, s2);
+      drawAnimatedLine(pts[2].x, pts[2].y, pts[0].x, pts[0].y, s3);
+
+      if (s3 > 0.2) {
+        const baseMidX = (pts[1].x + pts[2].x) * 0.5;
+        const baseMidY = (pts[1].y + pts[2].y) * 0.5;
+        applyStrokeStyle(pal, alpha * 0.55, true);
+        drawAnimatedLine(pts[0].x, pts[0].y, baseMidX, baseMidY, smoothStep(0.2, 1.0, s3));
+      }
+
+      if (showHandles) {
+        pts.forEach((p, idx) => {
+          ctx.save();
+          ctx.fillStyle = pal.node;
+          ctx.strokeStyle = '#09090b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, draggingVertexIdx === idx ? 8.5 : 6.5, 0, TWO_PI);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+      ctx.restore();
+    }
+
+    function renderFrame(progress, allowHandles) {
+      ctx.fillStyle = '#0b0b0d';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      const isIdlePreview = allowHandles && !isPlaying && !isRecording && currentTimeSec <= 0.001;
+
+      ctx.save();
+      if (!isIdlePreview && state.cameraEnabled && state.cameraZoomEnd > 1.001) {
+        const camEase = smoothStep(0, 1, progress);
+        const zoom = 1 + (state.cameraZoomEnd - 1) * camEase;
+        const px = artRect.x + artRect.w * 0.5, py = artRect.y + artRect.h * 0.48;
+        ctx.translate(px, py); ctx.scale(zoom, zoom); ctx.translate(-px, -py);
+      }
+
+      if (artworkSource) {
+        ctx.drawImage(artworkSource, artRect.x, artRect.y, artRect.w, artRect.h);
+      }
+
+      const hasAnyGrid = state.thirdsEnabled || state.goldenEnabled || state.symmetryEnabled || state.triangleEnabled;
+      if (hasAnyGrid && state.artDim > 0.005) {
+        ctx.fillStyle = `rgba(5, 5, 8, ${state.artDim})`;
+        ctx.fillRect(artRect.x, artRect.y, artRect.w, artRect.h);
+      }
+
+      const pal = GRID_PALETTES[state.palette];
+      ctx.save();
+      ctx.strokeStyle = pal.sub;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(artRect.x, artRect.y, artRect.w, artRect.h);
+      ctx.restore();
+
+      if (isIdlePreview) {
+        if (state.thirdsEnabled) drawRuleOfThirds(1, 0.95);
+        if (state.goldenEnabled) drawGoldenRatioAndSpiral(1, 0.95, true);
+        if (state.symmetryEnabled) drawDynamicSymmetry(1, 0.92);
+        if (state.triangleEnabled) drawSacredTriangle(1, 0.98, true);
+        ctx.restore();
+        return;
+      }
+
+      const stages = [];
+      if (state.thirdsEnabled) stages.push('thirds');
+      if (state.goldenEnabled) stages.push('golden');
+      if (state.symmetryEnabled) stages.push('symmetry');
+      if (state.triangleEnabled) stages.push('triangle');
+
+      if (stages.length > 0) {
+        const stageSpan = 1 / stages.length;
+        const overlap = Math.min(0.14, stageSpan * 0.22);
+
+        stages.forEach((stageName, sIdx) => {
+          const sStart = Math.max(0, sIdx * stageSpan - (sIdx > 0 ? overlap * 0.5 : 0));
+          const sEnd = Math.min(1, (sIdx + 1) * stageSpan + (sIdx < stages.length - 1 ? overlap * 0.5 : 0));
+          if (progress < sStart || progress > sEnd) return;
+
+          const local = (progress - sStart) / Math.max(0.0001, sEnd - sStart);
+          const drawProg = smoothStep(0.0, 0.58, local);
+          const fadeOut = stages.length > 1 ? (1 - smoothStep(0.80, 1.0, local)) : 1;
+          const alpha = fadeOut;
+
+          if (stageName === 'thirds') drawRuleOfThirds(drawProg, alpha);
+          else if (stageName === 'golden') drawGoldenRatioAndSpiral(drawProg, alpha, false);
+          else if (stageName === 'symmetry') drawDynamicSymmetry(drawProg, alpha);
+          else if (stageName === 'triangle') drawSacredTriangle(drawProg, alpha, false);
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function clientToCanvas(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: ((clientX - rect.left) / rect.width) * WIDTH, y: ((clientY - rect.top) / rect.height) * HEIGHT };
+    }
+
+    canvas.addEventListener('pointerdown', function (e) {
+      if (isRecording || isPlaying) return;
+      const pt = clientToCanvas(e.clientX, e.clientY);
+
+      if (state.triangleEnabled) {
+        const pts = getTriangleCanvasPoints();
+        for (let i = 0; i < pts.length; i++) {
+          if (Math.hypot(pt.x - pts[i].x, pt.y - pts[i].y) <= 26) {
+            draggingVertexIdx = i;
+            canvas.classList.add('is-dragging');
+            return;
+          }
+        }
+      }
+
+      if (state.goldenEnabled && state.fibonacciSpiral) {
+        const pl = getSpiralPlacement();
+        if (Math.hypot(pt.x - pl.eyeCanvasX, pt.y - pl.eyeCanvasY) <= 34) {
+          isDraggingSpiral = true;
+          spiralDragOffset = { x: pt.x - pl.centerX, y: pt.y - pl.centerY };
+          canvas.classList.add('is-dragging');
+          return;
+        }
+      }
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      const pt = clientToCanvas(e.clientX, e.clientY);
+      if (draggingVertexIdx !== -1) {
+        const nx = Math.max(0.02, Math.min(0.98, (pt.x - artRect.x) / Math.max(1, artRect.w)));
+        const ny = Math.max(0.02, Math.min(0.98, (pt.y - artRect.y) / Math.max(1, artRect.h)));
+        state.trianglePts[draggingVertexIdx] = { nx: Math.round(nx * 1000) / 1000, ny: Math.round(ny * 1000) / 1000 };
+        return;
+      }
+
+      if (isDraggingSpiral) {
+        const newCenterX = pt.x - spiralDragOffset.x;
+        const newCenterY = pt.y - spiralDragOffset.y;
+        const ox = (newCenterX - (artRect.x + artRect.w * 0.5)) / Math.max(1, artRect.w);
+        const oy = (newCenterY - (artRect.y + artRect.h * 0.5)) / Math.max(1, artRect.h);
+        state.spiralOffsetX = Math.max(-0.45, Math.min(0.45, Math.round(ox * 1000) / 1000));
+        state.spiralOffsetY = Math.max(-0.45, Math.min(0.45, Math.round(oy * 1000) / 1000));
+        return;
+      }
+
+      if (!isPlaying && !isRecording) {
+        let near = false;
+        if (state.triangleEnabled) {
+          const pts = getTriangleCanvasPoints();
+          if (pts.some(p => Math.hypot(pt.x - p.x, pt.y - p.y) <= 26)) near = true;
+        }
+        if (!near && state.goldenEnabled && state.fibonacciSpiral) {
+          const pl = getSpiralPlacement();
+          if (Math.hypot(pt.x - pl.eyeCanvasX, pt.y - pl.eyeCanvasY) <= 34) near = true;
+        }
+        canvas.classList.toggle('can-drag', near);
+      }
+    });
+
+    window.addEventListener('pointerup', function () {
+      if (draggingVertexIdx !== -1 || isDraggingSpiral) {
+        draggingVertexIdx = -1;
+        isDraggingSpiral = false;
+        canvas.classList.remove('is-dragging');
+      }
+    });
+
+    window.addEventListener('keydown', function (e) {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'h' || e.key === 'H' || e.key === 'р' || e.key === 'Р') toggleSidebar();
+      else if (e.key === ' ') { e.preventDefault(); togglePlayPause(); }
+    });
+
+    window.addEventListener('dragover', e => { e.preventDefault(); document.getElementById('dropOverlay').classList.add('active'); });
+    window.addEventListener('dragleave', e => { if (!e.relatedTarget) document.getElementById('dropOverlay').classList.remove('active'); });
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      document.getElementById('dropOverlay').classList.remove('active');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      if (f.name.toLowerCase().endsWith('.json')) loadProjectFile(f);
+      else loadArtworkFile(f);
+    });
+
+    window.addEventListener('paste', e => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) { loadArtworkFile(items[i].getAsFile()); break; }
+      }
+    });
+
+    function readEbmlVint(bytes, offset) {
+      if (offset >= bytes.length) return null;
+      const first = bytes[offset];
+      let mask = 0x80, length = 1;
+      while (length <= 8 && (first & mask) === 0) { mask >>= 1; length++; }
+      if (length > 8 || offset + length > bytes.length) return null;
+      let value = first & ~mask;
+      for (let i = 1; i < length; i++) value = value * 256 + bytes[offset + i];
+      return { value, length };
+    }
+
+    function readEbmlId(bytes, offset) {
+      if (offset >= bytes.length) return null;
+      const first = bytes[offset];
+      let mask = 0x80, length = 1;
+      while (length <= 4 && (first & mask) === 0) { mask >>= 1; length++; }
+      if (length > 4 || offset + length > bytes.length) return null;
+      let id = 0;
+      for (let i = 0; i < length; i++) id = id * 256 + bytes[offset + i];
+      return { id, length };
+    }
+
+    function writeEbmlVintLength(len, byteCount) {
+      const out = new Uint8Array(byteCount);
+      let val = len;
+      for (let i = byteCount - 1; i >= 0; i--) { out[i] = val & 0xff; val = Math.floor(val / 256); }
+      out[0] |= (1 << (8 - byteCount));
+      return out;
+    }
+
+    async function fixWebmDuration(blob, durationMs) {
+      try {
+        const buf = await blob.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let pos = 0;
+        const ebmlId = readEbmlId(bytes, pos);
+        if (!ebmlId || ebmlId.id !== 0x1A45DFA3) return blob;
+        pos += ebmlId.length;
+        const ebmlSize = readEbmlVint(bytes, pos);
+        if (!ebmlSize) return blob;
+        pos += ebmlSize.length + ebmlSize.value;
+
+        const segId = readEbmlId(bytes, pos);
+        if (!segId || segId.id !== 0x18538067) return blob;
+        const segSizeOffset = pos + segId.length;
+        const segSize = readEbmlVint(bytes, segSizeOffset);
+        if (!segSize) return blob;
+        const segDataStart = segSizeOffset + segSize.length;
+
+        let scan = segDataStart;
+        const scanLimit = Math.min(bytes.length, segDataStart + 65536);
+        let infoIdOffset = -1, infoSizeOffset = -1, infoSize = null;
+
+        while (scan < scanLimit) {
+          const elId = readEbmlId(bytes, scan);
+          if (!elId) break;
+          const elSize = readEbmlVint(bytes, scan + elId.length);
+          if (!elSize) break;
+          if (elId.id === 0x1549A966) { infoIdOffset = scan; infoSizeOffset = scan + elId.length; infoSize = elSize; break; }
+          if (elId.id === 0x1F43B675) break;
+          scan += elId.length + elSize.length + elSize.value;
+        }
+        if (infoIdOffset === -1 || !infoSize) return blob;
+
+        const infoDataStart = infoSizeOffset + infoSize.length;
+        const infoDataEnd = infoDataStart + infoSize.value;
+        let p = infoDataStart, timecodeScale = 1000000, durationValOffset = -1, durationValLen = 0;
+
+        while (p < infoDataEnd) {
+          const subId = readEbmlId(bytes, p);
+          if (!subId) break;
+          const subSize = readEbmlVint(bytes, p + subId.length);
+          if (!subSize) break;
+          const valStart = p + subId.length + subSize.length;
+          if (subId.id === 0x2AD7B1) {
+            let scale = 0;
+            for (let i = 0; i < subSize.value; i++) scale = scale * 256 + bytes[valStart + i];
+            if (scale > 0) timecodeScale = scale;
+          } else if (subId.id === 0x4489) {
+            durationValOffset = valStart; durationValLen = subSize.value;
+          }
+          p = valStart + subSize.value;
+        }
+
+        const scaledDuration = (durationMs * 1000000) / timecodeScale;
+        if (durationValOffset !== -1 && (durationValLen === 4 || durationValLen === 8)) {
+          const dv = new DataView(buf);
+          if (durationValLen === 4) dv.setFloat32(durationValOffset, scaledDuration, false);
+          else dv.setFloat64(durationValOffset, scaledDuration, false);
+          return new Blob([buf], { type: blob.type });
+        }
+
+        const durEl = new Uint8Array(11);
+        durEl[0] = 0x44; durEl[1] = 0x89; durEl[2] = 0x88;
+        new DataView(durEl.buffer).setFloat64(3, scaledDuration, false);
+
+        const newInfoSizeBytes = writeEbmlVintLength(infoSize.value + durEl.length, infoSize.length);
+        const headPart = bytes.slice(0, infoSizeOffset);
+        const infoBody = bytes.slice(infoDataStart, infoDataEnd);
+        const tailPart = bytes.slice(infoDataEnd);
+
+        const patched = new Uint8Array(headPart.length + newInfoSizeBytes.length + infoBody.length + durEl.length + tailPart.length);
+        let writePos = 0;
+        patched.set(headPart, writePos); writePos += headPart.length;
+        patched.set(newInfoSizeBytes, writePos); writePos += newInfoSizeBytes.length;
+        patched.set(infoBody, writePos); writePos += infoBody.length;
+        patched.set(durEl, writePos); writePos += durEl.length;
+        patched.set(tailPart, writePos);
+
+        const isUnknownSegSize = segSize.length === 8 && bytes[segSizeOffset] === 0x01 && bytes[segSizeOffset + 1] === 0xff;
+        if (!isUnknownSegSize) {
+          const newSegSizeBytes = writeEbmlVintLength(segSize.value + durEl.length, segSize.length);
+          patched.set(newSegSizeBytes, segSizeOffset);
+        }
+        return new Blob([patched], { type: blob.type });
+      } catch (e) { return blob; }
+    }
+
+    function pickSupportedMime() {
+      const candidates = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
+      for (let i = 0; i < candidates.length; i++) {
+        if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+      }
+      return '';
+    }
+
+    function startVideoExport() {
+      if (isRecording || typeof MediaRecorder === 'undefined') return;
+      const numEl = document.getElementById('numDuration');
+      if (numEl && numEl.value.trim() !== '') applyDuration(numEl.value, true);
+      const fixedDur = getLockedDuration();
+      state.durationSec = fixedDur;
+
+      isRecording = true;
+      isPlaying = false;
+      currentTimeSec = 0;
+      renderFrame(0, false);
+      updateTimeReadout();
+
+      document.getElementById('topRightTimer').classList.add('is-recording');
+      const btn = document.getElementById('btnExportWebm');
+      btn.classList.add('recording');
+      btn.textContent = I18N[lang].btnRecording;
+
+      const stream = canvas.captureStream(FPS);
+      const mime = pickSupportedMime();
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 25000000 } : { videoBitsPerSecond: 25000000 });
+
+      recorder.ondataavailable = ev => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+      recorder.onstop = async () => {
+        const rawBlob = new Blob(chunks, { type: mime || 'video/webm' });
+        const fixedBlob = await fixWebmDuration(rawBlob, Math.round(fixedDur * 1000));
+        const url = URL.createObjectURL(fixedBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CompositionGridPro_1920x1080_60fps_${fixedDur}s.webm`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        isRecording = false; isPlaying = false; currentTimeSec = 0; lastRafMs = 0;
+        document.getElementById('topRightTimer').classList.remove('is-recording');
+        btn.classList.remove('recording');
+        btn.textContent = I18N[lang].btnExport;
+        document.getElementById('btnPlayPause').textContent = I18N[lang].btnPlay;
+        syncUIFromState();
+        updateTimeReadout();
+        showToast(I18N[lang].toastExportDone, 3600);
+      };
+
+      recorder.start();
+      const startTime = performance.now();
+
+      function stepRec(now) {
+        if (!isRecording) return;
+        const elapsed = Math.max(0, (now - startTime) / 1000);
+        const clampedTime = Math.min(fixedDur, elapsed);
+        currentTimeSec = clampedTime;
+        renderFrame(clampedTime / fixedDur, false);
+        updateTimeReadout();
+
+        if (elapsed < fixedDur) {
+          requestAnimationFrame(stepRec);
+        } else {
+          currentTimeSec = fixedDur;
+          renderFrame(1, false);
+          updateTimeReadout();
+          setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, 350);
+        }
+      }
+      requestAnimationFrame(stepRec);
+    }
+
+    function mainLoop(nowMs) {
+      if (isRecording) { requestAnimationFrame(mainLoop); return; }
+      if (!lastRafMs) lastRafMs = nowMs;
+      const dt = Math.max(0, Math.min(0.1, (nowMs - lastRafMs) / 1000));
+      lastRafMs = nowMs;
+
+      const dur = getLockedDuration();
+      if (isPlaying) {
+        currentTimeSec += dt;
+        if (currentTimeSec >= dur) {
+          currentTimeSec = dur;
+          isPlaying = false;
+          document.getElementById('btnPlayPause').textContent = I18N[lang].btnPlay;
+        }
+        updateTimeReadout();
+      }
+      renderFrame(dur > 0 ? currentTimeSec / dur : 0, true);
+      requestAnimationFrame(mainLoop);
+    }
+
+    createDefaultGalleryStudy();
+    syncUIFromState();
+    updateTimeReadout();
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
