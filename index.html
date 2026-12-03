@@ -1,241 +1,139 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Professional interactive tools for visual art composition and painting analysis.">
+<meta name="description" content="Interactive tools for visual art composition and painting analysis.">
 <title>Art Tools Studio — Professional Art Analysis Tools</title>
 <style>
-:root {
-  --ink:#202a35;
-  --muted:#687584;
-  --paper:#f5f4f0;
-  --white:#fff;
-  --accent:#a66b4f;
-  --line:#e5e1da;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;background:var(--paper);color:var(--ink);
-  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-}
-header{
-  max-width:1180px;margin:auto;padding:27px 30px;
-  display:flex;justify-content:space-between;align-items:center;
-}
-.logo{font-size:16px;font-weight:750;letter-spacing:.09em}
-.logo span{color:var(--accent)}
-nav a{
-  color:var(--muted);text-decoration:none;margin-left:26px;
-  font-size:14px;
-}
-.hero{
-  max-width:1180px;margin:auto;padding:88px 30px 72px;
-  text-align:center;
-}
-.eyebrow{
-  color:var(--accent);text-transform:uppercase;
-  letter-spacing:.18em;font-size:11px;font-weight:700;
-}
-h1{
-  max-width:850px;margin:22px auto;
-  font-family:Georgia,serif;font-size:clamp(42px,6vw,72px);
-  line-height:1.08;font-weight:400;
-}
-.hero p{
-  max-width:660px;margin:auto;color:var(--muted);
-  font-size:17px;line-height:1.8;
-}
-.section{
-  max-width:1180px;margin:auto;padding:20px 30px 85px;
-}
+:root{--ink:#202a35;--muted:#687584;--paper:#f5f4f0;--white:#fff;--accent:#a66b4f;--line:#e5e1da}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{max-width:1180px;margin:auto;padding:27px 30px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:16px;font-weight:750;letter-spacing:.09em}.logo span{color:var(--accent)}
+nav a{color:var(--muted);text-decoration:none;margin-left:26px;font-size:14px}
+.hero{max-width:1180px;margin:auto;padding:88px 30px 72px;text-align:center}
+.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:700}
+h1{max-width:850px;margin:22px auto;font-family:Georgia,serif;font-size:clamp(42px,6vw,72px);line-height:1.08;font-weight:400}
+.hero p{max-width:660px;margin:auto;color:var(--muted);font-size:17px;line-height:1.8}
+.section{max-width:1180px;margin:auto;padding:20px 30px 85px}
 .section-heading{text-align:center;margin-bottom:40px}
-.section-heading h2{
-  font-family:Georgia,serif;font-size:38px;
-  font-weight:400;margin:12px 0;
-}
+.section-heading h2{font-family:Georgia,serif;font-size:38px;font-weight:400;margin:12px 0}
 .section-heading p{color:var(--muted);line-height:1.7}
-.products{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:25px;align-items:start;
-}
-.product{
-  background:var(--white);border:1px solid var(--line);
-  border-radius:5px;overflow:hidden;
-}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px;align-items:start}
+.product{background:var(--white);border:1px solid var(--line);border-radius:5px;overflow:hidden}
 .video-wrap{background:#171b20;padding:0}
-video{
-  display:block;width:100%;aspect-ratio:16/9;
-  object-fit:contain;background:#111;
-}
+video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#111}
 .product-content{padding:29px}
-.product-label{
-  color:var(--accent);font-size:10px;font-weight:700;
-  letter-spacing:.15em;text-transform:uppercase;
-}
-.product h3{
-  font-family:Georgia,serif;font-size:28px;
-  line-height:1.2;font-weight:400;margin:13px 0;
-}
+.product-label{color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.product h3{font-family:Georgia,serif;font-size:28px;line-height:1.2;font-weight:400;margin:13px 0}
 .description{color:var(--muted);line-height:1.7;min-height:78px}
-.features{
-  list-style:none;padding:0;margin:24px 0;
-  border-top:1px solid var(--line);
-}
-.features li{
-  padding:11px 0;border-bottom:1px solid var(--line);
-  font-size:14px;color:#46515c;line-height:1.5;
-}
-.features li:before{
-  content:"—";color:var(--accent);margin-right:10px;
-}
-.price-row{
-  display:flex;justify-content:space-between;
-  align-items:center;gap:12px;margin-top:24px;
-}
-.price{font-family:Georgia,serif;font-size:31px}
-.price small{
-  font-family:Arial,sans-serif;font-size:11px;color:var(--muted);
-}
+.features{list-style:none;padding:0;margin:24px 0;border-top:1px solid var(--line)}
+.features li{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;color:#46515c;line-height:1.5}
+.features li:before{content:"—";color:var(--accent);margin-right:10px}
+.price-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px}
 .availability{font-size:12px;color:var(--muted);text-align:right}
-.license{
-  max-width:900px;margin:0 auto 85px;padding:42px;
-  background:#eae7e0;text-align:center;
-}
-.license h2{
-  font-family:Georgia,serif;font-size:32px;
-  font-weight:400;margin:12px 0 15px;
-}
-.license p{
-  color:#59636d;line-height:1.8;
-  margin:8px auto;max-width:720px;
-}
-footer{
-  border-top:1px solid var(--line);padding:28px 20px;
-  text-align:center;color:var(--muted);font-size:12px;
-}
-@media(max-width:760px){
-  header{padding:22px}
-  nav{display:none}
-  .hero{padding:65px 22px}
-  .section{padding:15px 18px 60px}
-  .products{grid-template-columns:1fr}
-  .description{min-height:0}
-  .license{margin:0 18px 60px;padding:30px 22px}
-  .product-content{padding:24px}
-}
+.open-tool{display:inline-block;padding:13px 22px;background:var(--ink);color:#fff;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.12em;border-radius:3px}
+.open-tool:hover{background:var(--accent)}
+.license{max-width:900px;margin:0 auto 65px;padding:42px;background:#eae7e0;text-align:center}
+.license h2,.support h2{font-family:Georgia,serif;font-size:32px;font-weight:400;margin:12px 0 15px}
+.license p{color:#59636d;line-height:1.8;margin:8px auto;max-width:720px}
+.support{max-width:1000px;margin:0 auto 85px;padding:42px;background:#fff;border:1px solid var(--line)}
+.support h2{text-align:center}
+.support-intro{max-width:700px;margin:0 auto 30px;text-align:center;color:var(--muted);line-height:1.8}
+.support-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.support-card{padding:22px;background:#f8f7f4;border:1px solid var(--line);overflow-wrap:anywhere}
+.support-card h3{font-family:Georgia,serif;font-size:22px;font-weight:400;margin:0 0 15px}
+.support-card p{font-size:14px;line-height:1.65;color:#46515c;margin:7px 0}
+.support-card strong{color:var(--ink)}
+.note{font-size:12px!important;color:var(--muted)!important}
+footer{border-top:1px solid var(--line);padding:28px 20px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:760px){header{padding:22px}nav{display:none}.hero{padding:65px 22px}.section{padding:15px 18px 60px}.products,.support-grid{grid-template-columns:1fr}.description{min-height:0}.license,.support{margin:0 18px 60px;padding:30px 22px}.product-content{padding:24px}}
 </style>
 </head>
 <body>
-
 <header>
   <div class="logo">ART TOOLS <span>STUDIO</span></div>
-  <nav>
-    <a href="#tools">Tools</a>
-    <a href="#license">License</a>
-  </nav>
+  <nav><a href="#tools">Tools</a><a href="#license">License</a><a href="#support">Support</a></nav>
 </header>
-
 <main>
 <section class="hero">
   <div class="eyebrow">Tools for visual thinking</div>
   <h1>See the structure.<br>Understand the art.</h1>
-  <p>
-    Interactive applications for exploring artistic composition,
-    discovering visual details and creating thoughtful analyses
-    of works of art.
-  </p>
+  <p>Interactive applications for exploring artistic composition, discovering visual details and creating thoughtful analyses of works of art.</p>
 </section>
-
 <section class="section" id="tools">
   <div class="section-heading">
     <div class="eyebrow">The collection</div>
     <h2>Professional Art Analysis Tools</h2>
     <p>Two specialized applications. Two ways to look deeper.</p>
   </div>
-
   <div class="products">
-
     <article class="product">
-      <div class="video-wrap">
-        <video controls preload="metadata" playsinline>
-          <source src="composition-grid-demo.mp4" type="video/mp4">
-          Your browser does not support HTML video.
-        </video>
-      </div>
+      <div class="video-wrap"><video controls preload="metadata" playsinline><source src="composition-grid-demo.mp4" type="video/mp4"></video></div>
       <div class="product-content">
         <div class="product-label">Composition analysis</div>
         <h3>Composition Grid Studio PRO</h3>
-        <p class="description">
-          Explore the visual structure of paintings through
-          compositional systems, adjustable guides and overlays.
-        </p>
+        <p class="description">Explore the visual structure of paintings through compositional systems, adjustable guides and overlays.</p>
         <ul class="features">
-          <li>Rule of thirds and golden ratio</li>
-          <li>Fibonacci spiral and dynamic symmetry</li>
-          <li>Diagonals and composition triangle</li>
-          <li>Adjustable guides, zoom and timeline</li>
+          <li>Rule of thirds and golden ratio</li><li>Fibonacci spiral and dynamic symmetry</li>
+          <li>Diagonals and composition triangle</li><li>Adjustable guides, zoom and timeline</li>
           <li>Project saving and Full HD video export</li>
         </ul>
-        <div class="price-row">
-          <div class="price">€36 <small>one-time</small></div>
-          <div class="availability">Purchase link<br>coming soon</div>
-        </div>
+        <div class="price-row"><a class="open-tool" href="composition-grid/" target="_blank" rel="noopener">OPEN TOOL</a><div class="availability">Free browser access</div></div>
       </div>
     </article>
-
     <article class="product">
-      <div class="video-wrap">
-        <video controls preload="metadata" playsinline>
-          <source src="art-breakdown-demo.mp4" type="video/mp4">
-          Your browser does not support HTML video.
-        </video>
-      </div>
+      <div class="video-wrap"><video controls preload="metadata" playsinline><source src="art-breakdown-demo.mp4" type="video/mp4"></video></div>
       <div class="product-content">
         <div class="product-label">Visual storytelling</div>
         <h3>Art Breakdown Studio PRO</h3>
-        <p class="description">
-          Direct attention to meaningful details and create
-          clear visual explanations of paintings and artworks.
-        </p>
+        <p class="description">Direct attention to meaningful details and create clear visual explanations of paintings and artworks.</p>
         <ul class="features">
-          <li>Highlight selected areas of an artwork</li>
-          <li>Direct light and spotlight attention</li>
-          <li>Use circles, arrows and visual markers</li>
-          <li>Dim surrounding areas to isolate details</li>
+          <li>Highlight selected areas of an artwork</li><li>Direct light and spotlight attention</li>
+          <li>Use circles, arrows and visual markers</li><li>Dim surrounding areas to isolate details</li>
           <li>Create visual breakdowns for presentations</li>
         </ul>
-        <div class="price-row">
-          <div class="price">€36 <small>one-time</small></div>
-          <div class="availability">Purchase link<br>coming soon</div>
-        </div>
+        <div class="price-row"><a class="open-tool" href="art-breakdown/" target="_blank" rel="noopener">OPEN TOOL</a><div class="availability">Free browser access</div></div>
       </div>
     </article>
-
   </div>
 </section>
-
 <section class="license" id="license">
   <div class="eyebrow">Usage rights</div>
   <h2>Make the output your own.</h2>
-  <p>
-    The commercial license allows you to use videos and other
-    materials created with the applications in monetized content,
-    paid courses, lectures, commercial presentations and portfolios.
-  </p>
-  <p>
-    The applications themselves, including their software,
-    source code and original files, may not be redistributed,
-    resold or shared as standalone products.
-  </p>
+  <p>The commercial license allows you to use videos and other materials created with the applications in monetized content, paid courses, lectures, commercial presentations and portfolios.</p>
+  <p>The applications themselves, including their software, source code and original files, may not be redistributed, resold or shared as standalone products.</p>
+</section>
+<section class="support" id="support">
+  <div class="eyebrow" style="text-align:center">Voluntary support</div>
+  <h2>Use it. Create. Pay what you can.</h2>
+  <p class="support-intro">The tools are available through direct browser links. You are welcome to use them for free, or contribute any amount you wish. There is no fixed price and no obligation to pay. Every contribution is appreciated.</p>
+  <div class="support-grid">
+    <div class="support-card">
+      <h3>Support from Ukraine</h3>
+      <p><strong>Recipient:</strong> Макєєнко Анжела Валеріївна</p>
+      <p><strong>Bank:</strong> АТ «ПУМБ»</p>
+      <p><strong>IBAN (UAH):</strong><br>UA52 3348 5100 0002 6200 1128 3371 1</p>
+      <p><strong>Recipient code:</strong> 2572102787</p>
+      <p class="note">Voluntary contribution in Ukrainian hryvnia.</p>
+    </div>
+    <div class="support-card">
+      <h3>Support from abroad</h3>
+      <p><strong>Beneficiary:</strong> Anzhela Makieienko</p>
+      <p><strong>IBAN (USD):</strong><br>UA73 3348 5100 0002 6201 1229 0830 1</p>
+      <p><strong>Bank:</strong> FIRST UKRAINIAN INTERNATIONAL BANK</p>
+      <p><strong>Bank address:</strong> 4, Andriivska Str., Kyiv, 04070, Ukraine</p>
+      <p><strong>SWIFT/BIC:</strong> FUIBUA2X</p>
+      <p><strong>Payment details:</strong> NON-COMMERCIAL TRANSFER</p>
+      <p><strong>Intermediary bank — choose one as instructed by your sending bank:</strong></p>
+      <p>JPMorgan Chase Bank N.A. — CHASUS33</p>
+      <p>The Bank of New York Mellon — IRVTUS3N</p>
+      <p class="note">Your sending bank may require additional intermediary bank details or charge transfer fees.</p>
+    </div>
+  </div>
 </section>
 </main>
-
-<footer>
-  ART TOOLS STUDIO · Independent tools for visual art analysis
-</footer>
-
+<footer>ART TOOLS STUDIO · Independent tools for visual art analysis · <a href="mailto:sela20182018@gmail.com" style="color:inherit">Contact</a></footer>
 </body>
 </html>
